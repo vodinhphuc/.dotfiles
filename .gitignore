@@ -19,3 +19,9 @@ conda-zsh-completion
 !.local/bin/rgb
 !.local/bin/wallpaper
 nvim.log
+
+# ~/.local is a directory symlink into this repo, so whatever programs write to
+# their XDG data/state dirs lands here (Claude Code's ~280 MB versions/, gh's
+# device-id, .desktop handlers, ...). Machine-local runtime data: never commit.
+/.local/share/
+/.local/state/
