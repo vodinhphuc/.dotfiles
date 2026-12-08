@@ -53,6 +53,13 @@ git clone git@github.com:vodinhphuc/.dotfiles.git ~/.dotfiles
 cd ~/.dotfiles && bash scripts/install.sh
 ```
 
+> **Do not run it with `sudo`.** Run it as your normal user; it calls `sudo`
+> itself for the steps that need root (you will be asked for your password).
+> Under `sudo`, `$HOME` becomes `/root`, so oh-my-zsh, antigen, miniconda, etc.
+> would be installed for root instead of you. The installer now refuses to run
+> as root. If an older run already did this, see
+> [`zshrc-errors-after-sudo-install.md`](docs/troubleshooting/zshrc-errors-after-sudo-install.md).
+
 First it asks for the **install target** — native Ubuntu or WSL (auto-detected,
 press Enter to accept). On WSL, desktop/hardware-only programs (docker,
 fan_control, ibus_unikey, terminator, VS Code) start deselected since they
@@ -84,6 +91,7 @@ Progress is saved in `.install_state`. If the installer is interrupted, re-run i
 
 After the first run, a few things require manual action:
 
+- **Make zsh your login shell** — `chsh -s "$(which zsh)"`, then open a new terminal (on WSL, close and reopen it). Don't `source ~/.zshrc` from bash: it is zsh syntax, so bash prints `setopt: not found` / `bad substitution` errors
 - **Reload shell** — open a new terminal or run `exec zsh` to load the zsh config
 - **Docker group** — log out and back in for `docker` to work without `sudo`
 - **Vietnamese input** — log out and back in, then use `Super+Space` to switch to Unikey
@@ -118,6 +126,7 @@ commands, root cause, fix. See [`docs/troubleshooting/`](docs/troubleshooting/).
 |---|---|
 | [`docs/troubleshooting/nvidia-monitor-no-signal.md`](docs/troubleshooting/nvidia-monitor-no-signal.md) | One of two monitors goes dark / no signal (NVIDIA dual-display) |
 | [`docs/troubleshooting/terminal-icons-tofu.md`](docs/troubleshooting/terminal-icons-tofu.md) | Icons show as empty boxes in nvim / prompt / statusline, locally or over SSH |
+| [`docs/troubleshooting/zshrc-errors-after-sudo-install.md`](docs/troubleshooting/zshrc-errors-after-sudo-install.md) | `source ~/.zshrc` fails on a fresh machine: `antigen: command not found`, `-bash: ... bad substitution` |
 
 ## Resuming after failure
 

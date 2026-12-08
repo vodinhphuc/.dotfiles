@@ -301,6 +301,28 @@ function print_summary {
     fi
 }
 
+# Refuse to run as root. Under `sudo`, $HOME becomes /root, so per-user
+# installs (oh-my-zsh, antigen, p10k, miniconda, uv, ...) land in /root while
+# .install_state still records them as done, and stow leaves root-owned
+# symlinks in the real user's home. The script calls sudo itself where needed.
+# INSTALL_EUID is a test hook; it defaults to the real effective UID.
+function refuse_root {
+    local euid="${INSTALL_EUID:-$EUID}"
+    if [ "$euid" -eq 0 ]; then
+        {
+            echo "Error: do not run install.sh as root or with sudo."
+            echo "Run it as your normal user; it asks for sudo itself when needed:"
+            echo ""
+            echo "    bash scripts/install.sh"
+            echo ""
+            echo "Under sudo, \$HOME is /root, so per-user tools would be installed"
+            echo "there instead of in your home directory."
+        } >&2
+        return 1
+    fi
+    return 0
+}
+
 function usage {
     cat <<EOF
 Usage: bash scripts/install.sh [options]
@@ -317,6 +339,7 @@ Options:
       --wsl      Force the install target to WSL (skip the prompt).
   -h, --help     Show this help and exit.
 
+Run as your normal user, not with sudo: the script calls sudo per step itself.
 If neither --native nor --wsl is given, the target is auto-detected.
 EOF
 }
@@ -336,6 +359,9 @@ if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
         esac
         shift
     done
+
+    # Before anything is written (log, state, symlinks) under the wrong owner.
+    refuse_root || exit 1
 
     echo "Current working directory is: $(pwd)"
 

@@ -43,7 +43,7 @@ The repo root is a stow package. `stow .` creates symlinks in `~/` that mirror t
 
 Orchestrator. Runs once on a fresh machine (or resumes after failure):
 
-1. Parse flags (`--all`/`-a` to skip the menu, `--native`/`--wsl` to force the target, `--help`/`-h`)
+1. Parse flags (`--all`/`-a` to skip the menu, `--native`/`--wsl` to force the target, `--help`/`-h`), then `refuse_root` exits if run as root/sudo — under sudo `$HOME` is `/root`, so per-user tools installed there while `.install_state` marked them done (hit on a fresh WSL box, 2026-12-08). Test hook: `INSTALL_EUID`
 2. Disable the install-media (`cdrom`) apt source so `apt update` can't break
 3. Resolve the install **target**: `detect_environment` returns `wsl` (when `$WSL_DISTRO_NAME` is set or `/proc/version` mentions microsoft) or `native`. `--native`/`--wsl` override; otherwise `choose_environment` prompts interactively. Sets `ENVIRONMENT`.
 4. `build_plan` discovers the two phases (`system update`, `base packages`) plus one entry per `scripts/programs/*.sh`. Defaults respect the target: programs in `NATIVE_ONLY_PROGRAMS` (`docker fan_control ibus_unikey nerd_font openrgb remmina terminator visual_code wezterm`) start **deselected on WSL** (still visible/toggleable, tagged `(desktop/native)`)

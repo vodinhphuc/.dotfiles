@@ -13,6 +13,7 @@ root cause.
 |---|---|
 | [`nvidia-monitor-no-signal.md`](nvidia-monitor-no-signal.md) | One of two monitors goes dark / no signal (NVIDIA dual-display) |
 | [`terminal-icons-tofu.md`](terminal-icons-tofu.md) | Icons show as empty boxes in nvim / prompt / statusline, locally or over SSH |
+| [`zshrc-errors-after-sudo-install.md`](zshrc-errors-after-sudo-install.md) | `source ~/.zshrc` fails on a fresh machine: `antigen: command not found`, `-bash: ... bad substitution` |
 
 ## Writing a new note
 

@@ -170,6 +170,19 @@ echo ""
 echo "=== Test: detect_environment honors WSL_DISTRO_NAME ==="
 assert_equals "WSL_DISTRO_NAME set -> wsl" "wsl" "$(WSL_DISTRO_NAME=Ubuntu detect_environment)"
 
+echo ""
+echo "=== Test: refuse_root blocks root, allows normal users ==="
+INSTALL_EUID=0 refuse_root 2>/dev/null; assert_equals "euid 0 -> refused" "1" "$?"
+INSTALL_EUID=1000 refuse_root 2>/dev/null; assert_equals "euid 1000 -> allowed" "0" "$?"
+assert_equals "refusal message mentions sudo" "1" \
+    "$(INSTALL_EUID=0 refuse_root 2>&1 | grep -c 'do not run install.sh as root or with sudo')"
+# The guard must run before the main body writes the log/errors files as root.
+guard_line="$(grep -n 'refuse_root || exit 1' "$DOTFILES_DIR/scripts/install.sh" | cut -d: -f1)"
+# shellcheck disable=SC2016 # matching the literal source text, $ must not expand
+write_line="$(grep -nF ': > "$ERRORS_FILE"' "$DOTFILES_DIR/scripts/install.sh" | cut -d: -f1)"
+assert_equals "refuse_root runs before any file is written" "yes" \
+    "$([ -n "$guard_line" ] && [ "$guard_line" -lt "$write_line" ] && echo yes || echo no)"
+
 # --- Summary ---
 echo ""
 echo "=========================================="
