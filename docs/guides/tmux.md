@@ -253,6 +253,45 @@ Quick reference for the diff between this repo's tmux and stock:
 | Copy `v` start-selection | not bound | bound |
 | Copy `Ctrl-v` block toggle | not bound | bound |
 | Copy `y` copy-and-cancel | `Enter` | `y` |
+| New session | one pane | dev layout: `nvim .` + terminal + `claude` (see below) |
+| `prefix W` | not bound | apply the dev layout to the current window |
+| `prefix Ctrl-w` | not bound | window picker, same as `prefix w`; survives Unikey's Vietnamese mode, which turns `w` into `ư` |
+
+### Default dev layout
+
+Every new session (`tmux`, `tmux new -s proj`) opens split like this, in the directory you started it from:
+
+```
++--------------------+----------+
+|                    |          |
+|  nvim .            |  claude  |
+|                    |          |
++--------------------+          |
+|  terminal          |          |
++--------------------+----------+
+```
+
+Focus starts on nvim. The commands are typed into shells, so quitting nvim or claude leaves a usable shell in that pane rather than closing it.
+
+- **Skipped automatically** for a session started with its own command (`tmux new -s mon htop`), and for windows already split.
+- **Apply it later** to any window, e.g. one made with `prefix c`: `prefix W`.
+- **Change it** in `~/.tmux.conf`: `@dev_layout_editor`, `@dev_layout_side`, `@dev_layout_side_width` (default 35%), `@dev_layout_term_height` (default 25%).
+- **Turn it off** for the running server: `tmux set -g @dev_layout off`; permanently: set it `off` in `~/.tmux.conf`.
+- This includes the ttyd session (`dotfile`) when it is created fresh, which may be cramped on a small tablet screen.
+
+The layout is built by `~/.local/bin/tmux-dev-layout` (`tmux-dev-layout --help`).
+
+### `work` — one session per project
+
+```bash
+work dot ~/.dotfiles       # new session "dot": nvim, claude and terminal all in ~/.dotfiles
+work api ~/code/api
+cd ~/code/web && work web  # folder defaults to the current directory
+work dot                   # session exists -> jump back to it (layout untouched)
+work                       # list sessions with their folders
+```
+
+Outside tmux it attaches; inside tmux it switches to the session, so you can hop between projects without detaching. It always builds the layout, even with `@dev_layout off`. `.` and `:` in names become `_`, as tmux itself would do. Quote folder paths that contain spaces.
 
 ---
 
@@ -421,6 +460,7 @@ Single table of every keybind covered above. **prefix** = `Ctrl-q`.
 | `prefix n` / `prefix p` | next / prev window |
 | `prefix l` | last window |
 | `prefix f` | find by content |
+| `prefix w` / `prefix Ctrl-w` | pick a window from a tree of all sessions (`Ctrl-w` works with Unikey on) |
 | `Alt-L` / `Alt-H` | next / prev window (no prefix) |
 
 ### Panes
@@ -438,6 +478,8 @@ Single table of every keybind covered above. **prefix** = `Ctrl-q`.
 | `prefix {` / `prefix }` | swap with prev / next |
 | `prefix Space` | cycle layouts |
 | `prefix o` | rotate focus |
+| `prefix W` | apply the dev layout (nvim / terminal / claude) |
+| `work <name> [folder]` | new project session with the dev layout, or jump to it (shell command) |
 
 ### Copy mode
 | Keys | Action |

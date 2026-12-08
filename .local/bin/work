@@ -1,0 +1,79 @@
+#!/bin/bash
+# work -- open (or jump back to) a tmux session for a project folder.
+#
+# Usage: work <session-name> [folder]
+#        work               list sessions
+#
+#   folder defaults to the current directory. A new session gets the dev
+#   layout with every pane in <folder>:
+#
+#   +--------------------+----------+
+#   |  nvim .            |  claude  |
+#   +--------------------+          |
+#   |  terminal          |          |
+#   +--------------------+----------+
+#
+#   If the session already exists you are taken to it as it is (folder ignored).
+#   Inside tmux it switches the client; outside, it attaches.
+#
+# Examples:
+#   work dot ~/.dotfiles
+#   work api ~/code/api
+#   cd ~/code/web && work web
+#
+# Layout commands/sizes are the @dev_layout_* tmux options (see
+# tmux-dev-layout --help). Test hook: WORK_NO_ATTACH=1 creates without attaching.
+set -euo pipefail
+
+usage() { sed -n '2,/^set -euo/{/^set -euo/d;s/^# \{0,1\}//;p}' "$0"; }
+
+case "${1:-}" in
+    -h|--help) usage; exit 0 ;;
+    "")
+        usage
+        echo ""
+        echo "Sessions:"
+        tmux list-sessions -F '  #{session_name}  #{session_path}  (#{session_windows} windows#{?session_attached, attached,})' 2>/dev/null \
+            || echo "  (no tmux server running)"
+        exit 0
+        ;;
+esac
+
+if [ $# -gt 2 ]; then
+    echo "work: too many arguments (quote a folder path that has spaces)" >&2
+    exit 2
+fi
+
+# tmux silently turns '.' and ':' in session names into '_'; do the same up
+# front so the name we switch to is the name that exists.
+name="${1//[.:]/_}"
+folder="${2:-$PWD}"
+
+# Exact-match target: plain `-t foo` would also match a session "foobar".
+target="=$name"
+
+if ! tmux has-session -t "$target" 2>/dev/null; then
+    if [ ! -d "$folder" ]; then
+        echo "work: not a directory: $folder" >&2
+        exit 1
+    fi
+    folder="$(cd "$folder" && pwd)"
+
+    # Start the first pane with an explicit shell command. That makes
+    # #{pane_start_command} non-empty, so the session-created hook's --auto
+    # run skips this session and the layout is built exactly once, below,
+    # even when @dev_layout is off.
+    pane="$(tmux new-session -d -s "$name" -c "$folder" -P -F '#{pane_id}' "${SHELL:-/bin/sh}" -l)"
+    "$(dirname "$(readlink -f "$0")")/tmux-dev-layout" --dir "$folder" "$pane"
+    echo "work: created session '$name' in $folder"
+else
+    echo "work: session '$name' already exists, switching to it"
+fi
+
+[ "${WORK_NO_ATTACH:-0}" = "1" ] && exit 0
+
+if [ -n "${TMUX:-}" ]; then
+    tmux switch-client -t "$target"
+else
+    exec tmux attach-session -t "$target"
+fi

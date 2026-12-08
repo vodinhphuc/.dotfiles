@@ -1,0 +1,88 @@
+#!/bin/bash
+# tmux-dev-layout -- split a tmux window into an editor / terminal / side layout.
+#
+#   +--------------------+----------+
+#   |                    |          |
+#   |  nvim .            |  claude  |
+#   |                    |          |
+#   +--------------------+          |
+#   |  terminal          |          |
+#   +--------------------+----------+
+#
+# Run automatically for every new session by the `session-created` hook in
+# ~/.tmux.conf, and on demand for the current window with `prefix + W`.
+#
+# Usage: tmux-dev-layout [--auto] [--dir DIR] [target-pane]
+#   target-pane  pane to build the layout around (default: $TMUX_PANE)
+#   --dir DIR    directory for the new panes (default: the target pane's cwd);
+#                `work` passes its folder here
+#   --auto       hook mode: do nothing unless the window is still a single pane
+#                started without a command of its own, so `tmux new -s x htop`
+#                and sessions created by scripts (including `work`, which
+#                calls this itself) keep their own layout; also honours
+#                @dev_layout off
+#
+# Tunables (tmux options, set in ~/.tmux.conf or live with `tmux set -g`):
+#   @dev_layout         on|off   auto-apply on new sessions        (default on)
+#   @dev_layout_editor  command  big top-left pane                 (default "nvim .")
+#   @dev_layout_side    command  full-height right pane            (default "claude")
+#   @dev_layout_side_width   %   width of the side pane            (default 35)
+#   @dev_layout_term_height  %   height of the bottom terminal     (default 25)
+#
+# Commands are typed into a shell in each pane rather than run as the pane's
+# process, so quitting nvim or claude leaves a usable shell instead of closing
+# the pane.
+set -euo pipefail
+
+usage() { sed -n '2,/^set -euo/{/^set -euo/d;s/^# \{0,1\}//;p}' "$0"; }
+
+auto=0
+dir=""
+target=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --auto) auto=1 ;;
+        --dir) dir="${2:?--dir needs a directory}"; shift ;;
+        -h|--help) usage; exit 0 ;;
+        -*) echo "tmux-dev-layout: unknown option: $1" >&2; exit 2 ;;
+        *) target="$1" ;;
+    esac
+    shift
+done
+target="${target:-${TMUX_PANE:-}}"
+if [ -z "$target" ]; then
+    echo "tmux-dev-layout: not inside tmux and no target pane given" >&2
+    exit 1
+fi
+
+# Read a global tmux user option, falling back to a default when unset.
+opt() {
+    local value
+    value="$(tmux show-options -gqv "$1")"
+    printf '%s' "${value:-$2}"
+}
+
+if [ "$auto" -eq 1 ]; then
+    [ "$(opt @dev_layout on)" = "on" ] || exit 0
+    [ "$(tmux display-message -p -t "$target" '#{window_panes}')" -eq 1 ] || exit 0
+    # Only a plain session (default shell). pane_start_command is empty for
+    # that and holds the command for `tmux new -s x htop`. pane_current_command
+    # is useless here: the hook fires before the pane has exec'd its shell, so
+    # it still reads "tmux".
+    [ -z "$(tmux display-message -p -t "$target" '#{pane_start_command}')" ] || exit 0
+fi
+
+editor_cmd="$(opt @dev_layout_editor 'nvim .')"
+side_cmd="$(opt @dev_layout_side claude)"
+side_width="$(opt @dev_layout_side_width 35)"
+term_height="$(opt @dev_layout_term_height 25)"
+dir="${dir:-$(tmux display-message -p -t "$target" '#{pane_current_path}')}"
+
+# Side pane first, so it spans the full window height; then split the editor
+# pane to put the terminal underneath it only.
+side="$(tmux split-window -h -d -l "${side_width}%" -c "$dir" -t "$target" -P -F '#{pane_id}')"
+tmux split-window -v -d -l "${term_height}%" -c "$dir" -t "$target" >/dev/null
+
+tmux send-keys -t "$target" "$editor_cmd" Enter
+tmux send-keys -t "$side" "$side_cmd" Enter
+tmux select-pane -t "$target"

@@ -18,6 +18,8 @@ conda-zsh-completion
 !.local/bin/fan
 !.local/bin/rgb
 !.local/bin/wallpaper
+!.local/bin/tmux-dev-layout
+!.local/bin/work
 nvim.log
 
 # ~/.local is a directory symlink into this repo, so whatever programs write to
