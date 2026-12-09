@@ -100,7 +100,7 @@ assert_output_contains "neovim.sh installs fd-find (Telescope dep)" "fd-find" "$
 assert_output_contains "neovim.sh installs nodejs (for Mason-managed LSPs)" "nodejs" "$log_content"
 assert_output_contains "neovim.sh installs tree-sitter-cli via npm" "npm install -g --prefix" "$log_content"
 assert_output_contains "neovim.sh installs the tree-sitter-cli package" "tree-sitter-cli" "$log_content"
-assert_output_contains "neovim.sh notes missing go toolchain" "Mason will skip gopls" "$output"
+assert_output_contains "neovim.sh notes missing go toolchain" "not ask Mason for gopls/goimports until Go is installed" "$output"
 # Cleanup: remove the logging mocks so they don't affect later tests
 rm -f "$BIN_DIR/apt-get" "$BIN_DIR/snap" "$BIN_DIR/npm" "$BIN_DIR/sudo"
 

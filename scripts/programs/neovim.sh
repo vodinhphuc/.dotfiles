@@ -75,7 +75,7 @@ else
 fi
 
 if ! command -v go &>/dev/null; then
-    echo "Note: 'go' is not on PATH. Mason will skip gopls until Go is installed."
+    echo "Note: 'go' is not on PATH. nvim will not ask Mason for gopls/goimports until Go is installed."
 fi
 
 echo "Neovim installation complete."

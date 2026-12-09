@@ -224,6 +224,16 @@ return {
         'prettier',
       })
 
+      -- gopls and goimports are built by Mason with `go install`, so without a
+      -- Go toolchain they fail on every nvim start ("gopls: failed to install"
+      -- + a Press ENTER prompt). Only request them when `go` is on PATH; once
+      -- Go is installed they are picked up on the next start. The gopls server
+      -- config stays registered either way and is inert while the binary is
+      -- missing.
+      if vim.fn.executable 'go' == 0 then
+        ensure_installed = vim.tbl_filter(function(tool) return tool ~= 'gopls' and tool ~= 'goimports' end, ensure_installed)
+      end
+
       require('mason-tool-installer').setup { ensure_installed = ensure_installed }
 
       for name, server in pairs(servers) do
