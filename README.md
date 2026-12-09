@@ -189,6 +189,7 @@ bash scripts/install.sh
         ├── fan_control.sh      # lm-sensors + fancontrol (nct6775 module)
         ├── fzf.sh              # fzf + fd-find + zsh key bindings/completion
         ├── glow.sh             # glow + bat (markdown + syntax-highlighted reading)
+        ├── go.sh               # Go toolchain (official tarball → /usr/local/go)
         ├── ibus_unikey.sh      # ibus + Vietnamese input setup
         ├── miniconda.sh        # Miniconda3
         ├── neovim.sh           # Neovim (snap) + IDE deps + tree-sitter CLI
